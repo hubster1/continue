@@ -63,10 +63,34 @@ test("accepts a Foundry IQ documentation crawler", () => {
           titleField: "title",
           contentFormat: "markdown",
           maxDocuments: 5000,
+          filter: "contentType eq 'docs'",
+          search: "documentation",
         },
       },
     ],
   });
 
   expect(result.success).toBe(true);
+});
+
+test("requires HTTPS for a Foundry IQ endpoint", () => {
+  const result = configYamlSchema.safeParse({
+    ...baseConfig,
+    docs: [
+      {
+        name: "Product documentation",
+        startUrl: "https://docs.example.com",
+        crawler: {
+          provider: "foundry-iq",
+          endpoint: "http://example.search.windows.net",
+          indexName: "documentation",
+          apiKey: "test-key",
+          contentField: "content",
+          urlField: "url",
+        },
+      },
+    ],
+  });
+
+  expect(result.success).toBe(false);
 });

@@ -132,6 +132,16 @@ const getDocsArticleChunker = (
     ? markdownPageToArticleWithChunks
     : htmlPageToArticleWithChunks;
 
+const resolveDocsFavicon = async (siteIndexingConfig: SiteIndexingConfig) => {
+  if (siteIndexingConfig.faviconUrl) {
+    return siteIndexingConfig.faviconUrl;
+  }
+  if (siteIndexingConfig.crawler?.provider === "foundry-iq") {
+    return undefined;
+  }
+  return await fetchFavicon(new URL(siteIndexingConfig.startUrl));
+};
+
 const siteIndexingConfigsAreEqual = (
   siteConfig1: SiteIndexingConfig,
   siteConfig2: SiteIndexingConfig,
@@ -445,7 +455,7 @@ export default class DocsService {
     siteIndexingConfig: SiteIndexingConfig,
     forceReindex: boolean = false,
   ): Promise<void> {
-    const { startUrl, useLocalCrawling, maxDepth, faviconUrl, crawler } =
+    const { startUrl, useLocalCrawling, maxDepth, crawler } =
       siteIndexingConfig;
 
     // First, if indexing is already in process, don't attempt
@@ -686,9 +696,7 @@ export default class DocsService {
         await this.deleteIndexes(startUrl);
       }
 
-      const favicon =
-        faviconUrl ||
-        (await fetchFavicon(new URL(siteIndexingConfig.startUrl)));
+      const favicon = await resolveDocsFavicon(siteIndexingConfig);
 
       if (this.shouldCancel(startUrl, startedWithEmbedder)) {
         return;
@@ -1173,8 +1181,8 @@ export default class DocsService {
   }
 
   private async updateMetadataInSqlite(siteIndexingConfig: SiteIndexingConfig) {
-    const { startUrl, title, faviconUrl } = siteIndexingConfig;
-    const favicon = faviconUrl || (await fetchFavicon(new URL(startUrl)));
+    const { startUrl, title } = siteIndexingConfig;
+    const favicon = await resolveDocsFavicon(siteIndexingConfig);
     if (!this.config.selectedModelByRole.embed) {
       console.warn(
         `Attempting to add metadata for ${startUrl} without embeddings provider specified`,

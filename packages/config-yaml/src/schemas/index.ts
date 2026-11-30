@@ -36,7 +36,12 @@ const docSchema = z.object({
     .discriminatedUnion("provider", [
       z.object({
         provider: z.literal("foundry-iq"),
-        endpoint: z.string().url(),
+        endpoint: z
+          .string()
+          .url()
+          .refine((value) => new URL(value).protocol === "https:", {
+            message: "Foundry IQ endpoint must use HTTPS",
+          }),
         indexName: z.string().min(1),
         apiKey: z.string().min(1),
         contentField: z.string().min(1),
@@ -45,6 +50,8 @@ const docSchema = z.object({
         apiVersion: z.string().min(1).optional(),
         maxDocuments: z.number().int().positive().optional(),
         contentFormat: z.enum(["markdown", "html"]).optional(),
+        filter: z.string().min(1).optional(),
+        search: z.string().min(1).optional(),
       }),
     ])
     .optional(),

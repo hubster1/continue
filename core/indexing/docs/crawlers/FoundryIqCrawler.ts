@@ -49,9 +49,10 @@ export class FoundryIqCrawler {
           "api-key": this.config.apiKey,
         },
         body: JSON.stringify({
-          search: "*",
+          search: this.config.search ?? "*",
           top,
           select,
+          ...(this.config.filter ? { filter: this.config.filter } : {}),
           ...(isFirstRequest ? { count: false } : {}),
         }),
       });

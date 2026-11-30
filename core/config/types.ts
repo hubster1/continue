@@ -236,6 +236,8 @@ declare global {
       apiVersion?: string;
       maxDocuments?: number;
       contentFormat?: "markdown" | "html";
+      filter?: string;
+      search?: string;
     };
   }
   

@@ -64,6 +64,7 @@ import { resolveRelativePathInDir } from "../util/ideUtils";
 import { getWorkspaceRcConfigs } from "./json/loadRcConfigs";
 import { loadConfigContextProviders } from "./loadContextProviders";
 import { modifyAnyConfigWithSharedConfig } from "./sharedConfig";
+import { serializeBrowserDocs } from "./serializeBrowserDocs";
 import {
   getModelByRole,
   isSupportedLanceDbCpuTargetForLinux,
@@ -640,7 +641,7 @@ async function finalToBrowserConfig(
     ui: final.ui,
     experimental: final.experimental,
     rules: final.rules,
-    docs: final.docs,
+    docs: serializeBrowserDocs(final.docs),
     tools: final.tools.map(serializeTool),
     mcpServerStatuses: final.mcpServerStatuses,
     tabAutocompleteOptions: final.tabAutocompleteOptions,

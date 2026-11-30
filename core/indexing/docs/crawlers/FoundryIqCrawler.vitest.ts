@@ -31,6 +31,8 @@ test("loads pages from an Azure AI Search index", async () => {
       contentField: "body",
       urlField: "sourceUrl",
       titleField: "pageTitle",
+      filter: "contentType eq 'docs'",
+      search: "documentation",
     },
   ).crawl();
 
@@ -43,8 +45,9 @@ test("loads pages from an Azure AI Search index", async () => {
     "Content-Type": "application/json",
     "api-key": "test-key",
   });
-  expect(init.body).toContain('"search":"*"');
+  expect(init.body).toContain('"search":"documentation"');
   expect(init.body).toContain('"select":"body,sourceUrl,pageTitle"');
+  expect(init.body).toContain('"filter":"contentType eq \'docs\'"');
   expect(pages).toEqual([
     {
       url: "https://docs.example.com/getting-started",
@@ -156,4 +159,29 @@ test("skips records without configured content and URL fields", async () => {
       content: "Valid",
     },
   ]);
+});
+
+test("does not include credentials in response errors", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      statusText: "Forbidden",
+    }),
+  );
+
+  const request = new FoundryIqCrawler(new URL("https://docs.example.com"), {
+    provider: "foundry-iq",
+    endpoint: "https://example.search.windows.net",
+    indexName: "documentation",
+    apiKey: "secret-query-key",
+    contentField: "body",
+    urlField: "sourceUrl",
+  }).crawl();
+
+  await expect(request).rejects.toThrow(
+    "Failed to read Foundry IQ index: HTTP 403 Forbidden",
+  );
+  await expect(request).rejects.not.toThrow("secret-query-key");
 });

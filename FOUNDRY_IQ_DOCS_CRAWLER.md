@@ -69,6 +69,8 @@ Continue.
 | `apiVersion`    | No       | REST API version. Defaults to `2024-07-01`.                                                    |
 | `maxDocuments`  | No       | Maximum documents imported. Defaults to `10000`.                                               |
 | `contentFormat` | No       | `markdown` or `html`. Defaults to `markdown` and selects the correct Continue chunking parser. |
+| `filter`        | No       | Azure AI Search filter expression restricting imported documents.                              |
+| `search`        | No       | Azure AI Search full-text expression. Defaults to `*`.                                         |
 
 ## Required index shape
 
@@ -110,6 +112,10 @@ The crawler never calls:
 ```text
 https://proxy-server-blue-l6vsfbzhba-uw.a.run.app/crawl
 ```
+
+Foundry IQ mode also does not fetch `startUrl` for favicon discovery. Configure
+`faviconUrl` explicitly if a favicon is required; otherwise Continue does not
+contact the documentation website during indexing.
 
 It also does not fall back to Continue's hosted crawler, Cheerio, or Chromium
 when `crawler.provider` is `foundry-iq`. Foundry IQ/Azure Search failures are returned
@@ -178,5 +184,7 @@ already or can be ingested into an Azure-owned index.
 - Invalid top-level responses fail explicitly.
 - Records missing content or URL fields are skipped.
 - Pagination to another origin is rejected.
-- The API key is not included in browser configuration or error messages.
+- The crawler configuration, including the API key, is removed before Continue
+  serializes docs configuration to the browser.
+- The API key is not included in indexing error messages.
 - No fallback to Continue's hosted crawler occurs for this provider.
