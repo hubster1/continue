@@ -1,16 +1,24 @@
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { fetchUrlContentImpl } from "./fetchUrlContent";
 
 vi.mock("../../context/providers/URLContextProvider", () => ({
   getUrlContextItems: vi.fn(),
 }));
+vi.mock("../../context/providers/WebIqBrowse", () => ({
+  fetchWebIqBrowseContent: vi.fn(),
+}));
 
 import { ToolExtras } from "../..";
 import { getUrlContextItems } from "../../context/providers/URLContextProvider";
+import { fetchWebIqBrowseContent } from "../../context/providers/WebIqBrowse";
 const mockExtras = {
   fetch: vi.fn() as any,
   ide: {} as any,
 } as unknown as ToolExtras;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 test("fetchUrlContent should not truncate content under character limit", async () => {
   const shortContent = "This is a short content";
@@ -98,4 +106,69 @@ test("fetchUrlContent should propagate errors when URL fetch fails", async () =>
   await expect(
     fetchUrlContentImpl({ url: "https://example.com/404" }, mockExtras),
   ).rejects.toThrow(errorMessage);
+});
+
+const webIq = {
+  provider: "microsoft-web-iq" as const,
+  endpoint: "https://api.microsoft.ai/v3/auto",
+  apiKey: "test-key",
+};
+
+function extrasWith(webSearch: unknown) {
+  return { ...mockExtras, config: { webSearch } } as unknown as ToolExtras;
+}
+
+test("fetchUrlContent reads through Web.IQ Browse when it is configured", async () => {
+  const browseItems = [
+    { name: "Page", description: "https://example.com/", content: "excerpt" },
+  ];
+  (fetchWebIqBrowseContent as any).mockResolvedValue(browseItems);
+  const extras = extrasWith({ ...webIq, browse: {} });
+
+  const result = await fetchUrlContentImpl(
+    { url: "https://example.com", query: "pricing" },
+    extras,
+  );
+
+  expect(result).toEqual(browseItems);
+  expect(fetchWebIqBrowseContent).toHaveBeenCalledWith({
+    url: "https://example.com",
+    query: "pricing",
+    config: { ...webIq, browse: {} },
+    fetch: extras.fetch,
+  });
+  expect(getUrlContextItems).not.toHaveBeenCalled();
+});
+
+test("fetchUrlContent does not fall back to a direct fetch when Browse fails", async () => {
+  (fetchWebIqBrowseContent as any).mockRejectedValue(
+    new Error("Web.IQ Browse could not read the page"),
+  );
+
+  await expect(
+    fetchUrlContentImpl(
+      { url: "https://example.com", query: "pricing" },
+      extrasWith({ ...webIq, browse: {} }),
+    ),
+  ).rejects.toThrow("Web.IQ Browse could not read the page");
+  expect(getUrlContextItems).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["Web.IQ without browse settings", webIq],
+  ["the Continue provider", { provider: "continue" }],
+  ["no provider", undefined],
+])("fetchUrlContent fetches directly with %s", async (_name, webSearch) => {
+  (getUrlContextItems as any).mockResolvedValue([
+    { name: "Direct", description: "", content: "page" },
+  ]);
+
+  const result = await fetchUrlContentImpl(
+    { url: "https://example.com", query: "ignored" },
+    extrasWith(webSearch),
+  );
+
+  expect(result[0].name).toBe("Direct");
+  expect(getUrlContextItems).toHaveBeenCalledTimes(1);
+  expect(fetchWebIqBrowseContent).not.toHaveBeenCalled();
 });

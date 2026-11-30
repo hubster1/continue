@@ -22,6 +22,11 @@ export const fetchUrlContentTool: Tool = {
           type: "string",
           description: "The URL to read",
         },
+        query: {
+          type: "string",
+          description:
+            "What to look for on the page. Required when pages are read through a service that returns query-focused excerpts; otherwise optional.",
+        },
       },
     },
   },

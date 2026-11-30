@@ -91,6 +91,43 @@ The selected provider applies to each `search_web` call; Web.IQ determines the
 number of returned results from the query and response settings, so the
 `@Web` provider's `n` parameter only applies to Continue's existing provider.
 
+To read pages through Web.IQ as well, add a `browse` section. The built-in
+`fetch_url_content` tool then sends the URL to Web.IQ instead of requesting it
+from your machine:
+
+```yaml title="config.yaml"
+webSearch:
+  provider: microsoft-web-iq
+  endpoint: https://api.microsoft.ai/v3/auto
+  apiKey: ${{ secrets.WEB_IQ_API_KEY }}
+  browse:
+    contentFormat: passage
+    liveCrawl: fallback
+```
+
+Every field in `browse` is optional:
+
+- `endpoint`: The Browse endpoint. Defaults to `/v3/browse` on the host of
+  `webSearch.endpoint`.
+- `contentFormat`: `passage` (default), `text`, `markdown`, or `html`. Formats
+  other than `passage` require full document access on your Web.IQ key.
+- `maxLength`: Maximum characters returned, from 1 to 500000. Defaults to
+  `20000`. Without full document access, Web.IQ caps the content at 3000.
+- `liveCrawl`: `fallback` (default) asks Web.IQ to crawl pages that aren't
+  indexed. `none` returns indexed pages only.
+- `renderDynamicPages`: Render JavaScript before extracting content. Requires
+  `liveCrawl: fallback`.
+
+The `passage` format returns the parts of the page most relevant to a query, so
+`fetch_url_content` accepts an optional `query` argument and requires it in this
+format. Web.IQ returns its own processed copy of the page rather than the
+original HTML.
+
+When `browse` is set, `fetch_url_content` never falls back to fetching the URL
+directly. Continue refuses URLs that contain credentials or point to localhost
+or a private network instead of sending them to Web.IQ. The `@url` context
+provider is not affected and still fetches directly.
+
 ---
 
 ### `models`

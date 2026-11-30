@@ -138,18 +138,36 @@ If Foundry IQ cannot be used, local crawling is an alternative only after each
 target URL is approved. Local crawling still connects directly to the
 documentation website.
 
-### 7. Restrict direct URL fetching
+### 7. Read URLs through Web.IQ Browse
 
-The `fetch_url_content` tool fetches an arbitrary URL directly from the
-extension host. This can disclose the request source to the target website, and
-its content can subsequently be sent to the selected Foundry model.
+By default the `fetch_url_content` tool fetches an arbitrary URL directly from
+the extension host. This can disclose the request source to the target website,
+and its content can subsequently be sent to the selected Foundry model.
 
-For the protected profile:
+Add a `browse` section to `webSearch` to send the URL to Web.IQ instead:
 
-- Do not use arbitrary URL fetching unless approved.
-- Prefer Web.IQ citations for external material.
-- If URL fetching is required, add an allowlist and verify fetched content
-  handling.
+```yaml
+webSearch:
+  provider: microsoft-web-iq
+  endpoint: https://api.microsoft.ai/v3/auto
+  apiKey: ${{ secrets.WEB_IQ_API_KEY }}
+  browse:
+    contentFormat: passage
+    liveCrawl: fallback
+```
+
+Web.IQ fetches the page, so the target website does not see a request from this
+machine. There is no direct request, no favicon request, and no fallback if
+Browse fails. Continue refuses URLs with embedded credentials and local or
+private network URLs rather than sending them to Web.IQ. The URL, including its
+query string, is processed by Web.IQ.
+
+Limits to plan for:
+
+- Without full document access, Web.IQ returns query-focused passages of at most
+  3000 characters, not the whole page. Full-document formats require a Web.IQ
+  support request.
+- The `@url` context provider is not covered and still fetches directly.
 
 ### 8. Keep MCP disabled
 
@@ -201,7 +219,8 @@ currently inactive because no docs source is configured.
 
 Direct URL fetching is not routed through Continue's proxy, but it still sends
 a request to the target website and may add that website's content to the
-Foundry prompt.
+Foundry prompt. `webSearch.browse` removes this for the `fetch_url_content`
+tool; `@url` still fetches directly.
 
 ### Telemetry
 

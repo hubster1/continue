@@ -94,3 +94,92 @@ test("requires HTTPS for a Foundry IQ endpoint", () => {
 
   expect(result.success).toBe(false);
 });
+
+const webIq = {
+  provider: "microsoft-web-iq",
+  endpoint: "https://api.microsoft.ai/v3/auto",
+  apiKey: "test-key",
+};
+
+test("accepts Web.IQ Browse settings", () => {
+  const result = configYamlSchema.safeParse({
+    ...baseConfig,
+    webSearch: {
+      ...webIq,
+      browse: {
+        endpoint: "https://api.microsoft.ai/v3/browse",
+        contentFormat: "markdown",
+        maxLength: 50000,
+        liveCrawl: "fallback",
+        renderDynamicPages: true,
+      },
+    },
+  });
+
+  expect(result.success).toBe(true);
+});
+
+test("accepts an empty Web.IQ browse section that enables Browse with defaults", () => {
+  const result = configYamlSchema.safeParse({
+    ...baseConfig,
+    webSearch: { ...webIq, browse: {} },
+  });
+
+  expect(result.success).toBe(true);
+});
+
+test.each([
+  ["content format", { contentFormat: "pdf" }],
+  ["maxLength below the range", { maxLength: 0 }],
+  ["maxLength above the range", { maxLength: 500001 }],
+  ["live crawl mode", { liveCrawl: "always" }],
+  ["non-HTTPS endpoint", { endpoint: "http://api.microsoft.ai/v3/browse" }],
+])("rejects an invalid Web.IQ browse %s", (_name, browse) => {
+  const result = configYamlSchema.safeParse({
+    ...baseConfig,
+    webSearch: { ...webIq, browse },
+  });
+
+  expect(result.success).toBe(false);
+});
+
+test("requires HTTPS for the Web.IQ endpoint", () => {
+  const result = configYamlSchema.safeParse({
+    ...baseConfig,
+    webSearch: { ...webIq, endpoint: "http://api.microsoft.ai/v3/auto" },
+  });
+
+  expect(result.success).toBe(false);
+});
+
+test.each([
+  ["Web.IQ endpoint", { webSearch: { ...webIq, endpoint: "not a url" } }],
+  [
+    "Web.IQ browse endpoint",
+    { webSearch: { ...webIq, browse: { endpoint: "not a url" } } },
+  ],
+  [
+    "Foundry IQ endpoint",
+    {
+      docs: [
+        {
+          name: "Product documentation",
+          startUrl: "https://docs.example.com",
+          crawler: {
+            provider: "foundry-iq",
+            endpoint: "not a url",
+            indexName: "documentation",
+            apiKey: "test-key",
+            contentField: "content",
+            urlField: "url",
+          },
+        },
+      ],
+    },
+  ],
+])("reports a malformed %s as a validation error", (_name, section) => {
+  const parse = () => configYamlSchema.safeParse({ ...baseConfig, ...section });
+
+  expect(parse).not.toThrow();
+  expect(parse().success).toBe(false);
+});

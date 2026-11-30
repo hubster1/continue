@@ -107,3 +107,43 @@ The provider now:
 This behavior is covered by a mixed valid/null result test. The focused suite
 now passes 10 tests, TypeScript checking, lint, and `git diff --check`. The
 ContinueIQ VSIX was rebuilt and reinstalled with this fix.
+
+## Web.IQ Browse for `fetch_url_content`
+
+`fetch_url_content` can now read pages through the Web.IQ Browse API
+(`POST /v3/browse`) instead of requesting them from the local machine.
+
+```yaml
+webSearch:
+  provider: microsoft-web-iq
+  endpoint: https://api.microsoft.ai/v3/auto
+  apiKey: ${{ secrets.WEB_IQ_API_KEY }}
+  browse:
+    contentFormat: passage
+    liveCrawl: fallback
+```
+
+Implemented in `core/context/providers/WebIqBrowse.ts` and routed from
+`core/tools/implementations/fetchUrlContent.ts` only when `webSearch.browse` is
+present:
+
+- Optional `query` argument on the tool, required for `passage`.
+- No direct request, favicon request, or fallback to a direct fetch.
+- URLs with credentials, non-HTTP(S) schemes, localhost, private ranges, and
+  single-label hosts are refused before anything is sent.
+- Pending live crawls (HTTP 202) are retried up to three times, honoring
+  `retryAfter` with each wait capped at 8 seconds.
+- Web.IQ error codes are mapped to actionable messages; the API key is never
+  included.
+- `endpoint` and `browse.endpoint` now require HTTPS. The HTTPS check no longer
+  throws on malformed URLs, which also fixes the Foundry IQ endpoint check.
+
+Verified live against the configured key: passage retrieval, live-crawl
+fallback with a canonicalized URL, the passage-only 403, both 404 modes
+(including the real pending-crawl retries), and the local-URL refusal.
+
+The configured key has passage access only. Passages are capped at 3000
+characters, so the result is an excerpt, not the whole page. Full-document
+formats (`text`, `markdown`, `html`) need a Web.IQ support request.
+
+`@url` is unchanged and still fetches directly.

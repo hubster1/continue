@@ -224,7 +224,7 @@ export const siteIndexingConfigSchema = z.object({
       endpoint: z
         .string()
         .url()
-        .refine((value) => new URL(value).protocol === "https:", {
+        .refine((value) => /^https:\/\//i.test(value), {
           message: "Foundry IQ endpoint must use HTTPS",
         }),
       indexName: z.string().min(1),

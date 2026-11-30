@@ -1266,6 +1266,13 @@ declare global {
       mode?: string;
       safeSearch?: string;
       maxResponseLength?: number;
+      browse?: {
+        endpoint?: string;
+        contentFormat?: "passage" | "text" | "markdown" | "html";
+        maxLength?: number;
+        liveCrawl?: "none" | "fallback";
+        renderDynamicPages?: boolean;
+      };
     };
   }
   

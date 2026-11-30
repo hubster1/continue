@@ -25,6 +25,13 @@ const promptSchema = z.object({
 
 export type Prompt = z.infer<typeof promptSchema>;
 
+// Unlike refining with `new URL(...)`, this does not throw on malformed input
+const httpsUrl = (message: string) =>
+  z
+    .string()
+    .url()
+    .refine((value) => /^https:\/\//i.test(value), { message });
+
 const docSchema = z.object({
   name: z.string(),
   startUrl: z.string(),
@@ -36,12 +43,7 @@ const docSchema = z.object({
     .discriminatedUnion("provider", [
       z.object({
         provider: z.literal("foundry-iq"),
-        endpoint: z
-          .string()
-          .url()
-          .refine((value) => new URL(value).protocol === "https:", {
-            message: "Foundry IQ endpoint must use HTTPS",
-          }),
+        endpoint: httpsUrl("Foundry IQ endpoint must use HTTPS"),
         indexName: z.string().min(1),
         apiKey: z.string().min(1),
         contentField: z.string().min(1),
@@ -122,13 +124,23 @@ const envRecord = z.record(
 
 const microsoftWebIqSearchSchema = z.object({
   provider: z.literal("microsoft-web-iq"),
-  endpoint: z.string().url(),
+  endpoint: httpsUrl("Web.IQ endpoint must use HTTPS"),
   apiKey: z.string().min(1),
   language: z.string().min(1).optional(),
   region: z.string().min(1).optional(),
   mode: z.string().min(1).optional(),
   safeSearch: z.string().min(1).optional(),
   maxResponseLength: z.number().int().positive().optional(),
+  // Routes fetch_url_content through Web.IQ Browse instead of fetching directly
+  browse: z
+    .object({
+      endpoint: httpsUrl("Web.IQ Browse endpoint must use HTTPS").optional(),
+      contentFormat: z.enum(["passage", "text", "markdown", "html"]).optional(),
+      maxLength: z.number().int().min(1).max(500000).optional(),
+      liveCrawl: z.enum(["none", "fallback"]).optional(),
+      renderDynamicPages: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export const webSearchSchema = z.discriminatedUnion("provider", [
