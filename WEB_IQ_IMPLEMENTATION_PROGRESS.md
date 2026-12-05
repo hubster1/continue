@@ -146,4 +146,16 @@ The configured key has passage access only. Passages are capped at 3000
 characters, so the result is an excerpt, not the whole page. Full-document
 formats (`text`, `markdown`, `html`) need a Web.IQ support request.
 
-`@url` is unchanged and still fetches directly.
+## `@url` through Browse
+
+The `@url` context provider uses the same Browse client when `webSearch.browse`
+is present (`core/context/providers/URLContextProvider.ts`):
+
+- The page and its favicon are never requested from this machine, and there is
+  no fallback to a direct fetch if Browse fails.
+- The text of the user's message is the passage query. If it is empty and the
+  format is `passage`, the provider asks the user to add their question to the
+  message instead of calling Web.IQ.
+- Without `webSearch.browse`, `@url` behaves exactly as before.
+- `@url` only exists when `context` contains `provider: url`; it is not one of
+  the default context providers.

@@ -10,6 +10,7 @@ import {
   FetchFunction,
 } from "../../index.js";
 import { fetchFavicon } from "../../util/fetchFavicon";
+import { fetchWebIqBrowseContent } from "./WebIqBrowse";
 
 class URLContextProvider extends BaseContextProvider {
   static description: ContextProviderDescription = {
@@ -23,6 +24,18 @@ class URLContextProvider extends BaseContextProvider {
     query: string,
     extras: ContextProviderExtras,
   ): Promise<ContextItem[]> {
+    const webSearch = extras.config?.webSearch;
+    if (webSearch?.provider === "microsoft-web-iq" && webSearch.browse) {
+      // Web.IQ reads the page, so neither the page nor its favicon is requested from this machine
+      return await fetchWebIqBrowseContent({
+        url: query,
+        query: extras.fullInput,
+        config: webSearch,
+        fetch: extras.fetch,
+        missingQueryHint:
+          "Add your question to the message that contains @url so Web.IQ can pick the relevant passages.",
+      });
+    }
     return await getUrlContextItems(query, extras.fetch);
   }
 }

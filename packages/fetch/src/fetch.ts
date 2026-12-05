@@ -5,10 +5,17 @@ import { HttpsProxyAgent } from "https-proxy-agent";
 import { BodyInit, RequestInit, Response } from "node-fetch";
 import { getAgentOptions } from "./getAgentOptions.js";
 import patchedFetch from "./node-fetch-patch.js";
+import {
+  redactBody,
+  redactHeaders,
+  redactHeaderValue,
+  redactText,
+} from "./redact.js";
 import { getProxy, shouldBypassProxy } from "./util.js";
 
 const { http, https } = (followRedirects as any).default;
 
+// VERBOSE_FETCH output must be safe to paste into an issue, so credentials are masked
 function logRequest(
   method: string,
   url: URL,
@@ -17,38 +24,43 @@ function logRequest(
   proxy?: string,
   shouldBypass?: boolean,
 ) {
+  const safeUrl = redactText(url.toString());
+  const safeHeaders = redactHeaders(headers);
+  const safeProxy = proxy ? redactText(proxy) : undefined;
+  const safeBody = body ? redactBody(body) : undefined;
+
   console.log("=== FETCH REQUEST ===");
   console.log(`Method: ${method}`);
-  console.log(`URL: ${url.toString()}`);
+  console.log(`URL: ${safeUrl}`);
 
   // Log headers in curl format
   console.log("Headers:");
-  for (const [key, value] of Object.entries(headers)) {
+  for (const [key, value] of Object.entries(safeHeaders)) {
     console.log(`  -H '${key}: ${value}'`);
   }
 
   // Log proxy information
-  if (proxy && !shouldBypass) {
-    console.log(`Proxy: ${proxy}`);
+  if (safeProxy && !shouldBypass) {
+    console.log(`Proxy: ${safeProxy}`);
   }
 
   // Log body
-  if (body) {
-    console.log(`Body: ${body}`);
+  if (safeBody) {
+    console.log(`Body: ${safeBody}`);
   }
 
   // Generate equivalent curl command
   let curlCommand = `curl -X ${method}`;
-  for (const [key, value] of Object.entries(headers)) {
+  for (const [key, value] of Object.entries(safeHeaders)) {
     curlCommand += ` -H '${key}: ${value}'`;
   }
-  if (body) {
-    curlCommand += ` -d '${body}'`;
+  if (safeBody) {
+    curlCommand += ` -d '${safeBody}'`;
   }
-  if (proxy && !shouldBypass) {
-    curlCommand += ` --proxy '${proxy}'`;
+  if (safeProxy && !shouldBypass) {
+    curlCommand += ` --proxy '${safeProxy}'`;
   }
-  curlCommand += ` '${url.toString()}'`;
+  curlCommand += ` '${safeUrl}'`;
   console.log(`Equivalent curl: ${curlCommand}`);
   console.log("=====================");
 }
@@ -58,7 +70,7 @@ async function logResponse(resp: Response) {
   console.log(`Status: ${resp.status} ${resp.statusText}`);
   console.log("Response Headers:");
   resp.headers.forEach((value, key) => {
-    console.log(`  ${key}: ${value}`);
+    console.log(`  ${key}: ${redactHeaderValue(key, value)}`);
   });
 
   // TODO: For streamed responses, this caused the response to be consumed and the connection would just hang open
@@ -75,7 +87,7 @@ async function logResponse(resp: Response) {
 
 function logError(error: unknown) {
   console.log("=== FETCH ERROR ===");
-  console.log(`Error: ${error}`);
+  console.log(`Error: ${redactText(String(error))}`);
   console.log("===================");
 }
 

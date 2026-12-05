@@ -19,11 +19,16 @@ const NON_PUBLIC_SUFFIXES = [
   ".home.arpa",
 ];
 
+const DEFAULT_MISSING_QUERY_HINT =
+  "Call fetch_url_content again with a `query` describing the information you need from the page.";
+
 export interface WebIqBrowseParams {
   url: string;
   query?: string;
   config: WebIqConfig;
   fetch: FetchFunction;
+  /** Advice appended to the error raised when passage mode has no query */
+  missingQueryHint?: string;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -224,6 +229,7 @@ export async function fetchWebIqBrowseContent({
   query,
   config,
   fetch,
+  missingQueryHint = DEFAULT_MISSING_QUERY_HINT,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }: WebIqBrowseParams): Promise<ContextItem[]> {
   const browse = config.browse ?? {};
@@ -233,7 +239,7 @@ export async function fetchWebIqBrowseContent({
 
   if (contentFormat === "passage" && !trimmedQuery) {
     throw new Error(
-      "A `query` is required because Web.IQ Browse returns excerpts of the page. Call fetch_url_content again with a `query` describing the information you need from the page.",
+      `A \`query\` is required because Web.IQ Browse returns excerpts of the page. ${missingQueryHint}`,
     );
   }
 

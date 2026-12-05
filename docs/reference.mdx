@@ -92,8 +92,8 @@ number of returned results from the query and response settings, so the
 `@Web` provider's `n` parameter only applies to Continue's existing provider.
 
 To read pages through Web.IQ as well, add a `browse` section. The built-in
-`fetch_url_content` tool then sends the URL to Web.IQ instead of requesting it
-from your machine:
+`fetch_url_content` tool and the `@url` context provider then send the URL to
+Web.IQ instead of requesting it from your machine:
 
 ```yaml title="config.yaml"
 webSearch:
@@ -120,13 +120,14 @@ Every field in `browse` is optional:
 
 The `passage` format returns the parts of the page most relevant to a query, so
 `fetch_url_content` accepts an optional `query` argument and requires it in this
-format. Web.IQ returns its own processed copy of the page rather than the
-original HTML.
+format. The `@url` context provider uses the text of your message as the query,
+so include your question in the message that contains `@url`. Web.IQ returns its
+own processed copy of the page rather than the original HTML.
 
-When `browse` is set, `fetch_url_content` never falls back to fetching the URL
-directly. Continue refuses URLs that contain credentials or point to localhost
-or a private network instead of sending them to Web.IQ. The `@url` context
-provider is not affected and still fetches directly.
+When `browse` is set, `fetch_url_content` and `@url` never fall back to fetching
+the URL directly, and `@url` does not request the page's favicon. Continue
+refuses URLs that contain credentials or point to localhost or a private network
+instead of sending them to Web.IQ.
 
 ---
 

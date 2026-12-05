@@ -58,14 +58,15 @@ https://proxy-server-blue-l6vsfbzhba-uw.a.run.app/web
 It sends the search query plus Continue metadata, including a unique
 identifier. Selecting Microsoft Web.IQ bypasses this Continue proxy.
 
-### 3. Disable Continue telemetry through effective user settings
+### 3. Confirm that telemetry is absent
 
-Ensure Continue's effective user setting disables anonymous telemetry. Verify
-the setting after configuration reload rather than relying on its presence in
-`config.yaml`.
+This build contains no Continue telemetry or analytics code. PostHog, Sentry,
+LaunchDarkly, and Application Insights are not imported in `core`, the VS Code
+extension, the GUI, or the binary, and none of their hostnames appear in the
+built VSIX bundle. `allowAnonymousTelemetry` is a leftover flag that nothing
+reads, so its value in `config.yaml` has no effect.
 
-Also disable the VS Code Continue telemetry setting and verify no PostHog or
-other analytics traffic occurs during:
+Confirm this with a network trace during:
 
 - VS Code startup
 - Config reload
@@ -167,7 +168,8 @@ Limits to plan for:
 - Without full document access, Web.IQ returns query-focused passages of at most
   3000 characters, not the whole page. Full-document formats require a Web.IQ
   support request.
-- The `@url` context provider is not covered and still fetches directly.
+- The `@url` context provider also uses Browse, with the text of the message as
+  the passage query.
 
 ### 8. Keep MCP disabled
 
@@ -219,14 +221,13 @@ currently inactive because no docs source is configured.
 
 Direct URL fetching is not routed through Continue's proxy, but it still sends
 a request to the target website and may add that website's content to the
-Foundry prompt. `webSearch.browse` removes this for the `fetch_url_content`
-tool; `@url` still fetches directly.
+Foundry prompt. `webSearch.browse` removes this for both the `fetch_url_content`
+tool and the `@url` context provider.
 
 ### Telemetry
 
-Anonymous Continue telemetry is a separate data flow from model and search
-requests. It must be disabled through effective settings and verified with
-network traces.
+This build sends no Continue telemetry (see section 3). Confirm with network
+traces.
 
 ### Local session and development data
 
@@ -265,7 +266,7 @@ inspection. Verify hostnames, not only visible UI behavior.
 ## Acceptance criteria
 
 - Exposed credentials are rotated and no longer stored in plaintext.
-- Effective anonymous telemetry is disabled.
+- No telemetry or analytics traffic appears in network traces.
 - Web.IQ is the only enabled web-search provider.
 - No request reaches Continue's search or docs-crawl proxy.
 - No unapproved MCP or docs crawler is enabled.
